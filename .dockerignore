@@ -1,0 +1,47 @@
+# Build context exclusions for the 9Router X Docker image.
+# Keeps the build lean and prevents leaking local state / secrets.
+
+# Dependencies (rebuilt inside the image)
+node_modules
+
+# Next.js build output (rebuilt inside the image)
+.next
+out
+build
+
+# Local SQLite database, Vibe Coding workspaces, and Docker volume
+db
+data
+projects
+
+# Logs
+*.log
+dev.log
+server.log
+
+# VCS
+.git
+.gitignore
+
+# Tests + scratch
+tests
+download
+agent-ctx
+screenshots
+worklog.md
+
+# Env / secrets — never bake into the image
+.env
+.env.local
+.env.*.local
+
+# Docker artifacts themselves (no need to copy into the image)
+Dockerfile
+.dockerignore
+docker-compose.yml
+
+# Editor / OS noise
+.DS_Store
+*.pem
+.vscode
+.idea

@@ -1,0 +1,404 @@
+// 9Router X — Prisma schema
+// AI Gateway & Coding Intelligence Platform
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Providers ----------
+// A provider = a backend AI service (ZAI built-in, OpenAI, Anthropic, OpenRouter, etc.)
+model Provider {
+  id          String   @id @default(cuid())
+  name        String   @unique // display name e.g. "OpenAI", "ZAI Built-in"
+  kind        String   // "zai" | "openai-compatible" | "anthropic-compatible"
+  baseUrl     String?  // for openai/anthropic-compatible; null for zai
+  enabled     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  accounts    Account[]
+  models      ModelDef[]
+}
+
+// An account = one credential set for a provider (API key or OAuth)
+model Account {
+  id          String   @id @default(cuid())
+  providerId  String
+  label       String   // e.g. "Work OpenAI", "Personal Claude"
+  apiKey      String   // stored as-is (local mode; document encrypt-at-rest TODO)
+  quotaLimit  Int      @default(0) // 0 = unlimited; otherwise $/month cap
+  enabled     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  provider    Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  requests    Request[]
+
+  @@index([providerId])
+}
+
+// Model definitions per provider
+model ModelDef {
+  id          String   @id @default(cuid())
+  providerId  String
+  name        String   // e.g. "gpt-4o", "claude-opus-4", "zai-glm"
+  alias       String?  // friendly alias shown in UI
+  contextLen  Int      @default(128000)
+  inputPrice  Float    @default(0)  // $ per 1M input tokens
+  outputPrice Float    @default(0)  // $ per 1M output tokens
+  enabled     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  provider    Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, name])
+  @@index([providerId])
+}
+
+// ---------- Routing ----------
+// A profile = a named routing preset (primary + fallback chain)
+model Profile {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String   @default("")
+  mode        String   @default("balanced") // quality|balanced|cheap|fast|privacy|unlimited
+  chain       String   @default("[]") // JSON array of modelDef ids, ordered [primary, ...fallbacks]
+  active      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ---------- Clients & API keys ----------
+// An API key = a credential issued to a client (Cursor, Claude Code, etc.)
+model ApiKey {
+  id          String   @id @default(cuid())
+  label       String   // e.g. "Cursor-PC", "Claude-Code-laptop"
+  keyHash     String   @unique // sha256 of the actual key; we never store raw
+  keyPrefix   String   // first 8 chars for display e.g. "sk-9rx-ABCD..."
+  allowedModels String @default("*") // "*" or comma-separated model names
+  dailyCostCap Float   @default(0) // 0 = no cap
+  ipAllowlist String   @default("") // "" or CIDR comma-separated
+  enabled     Boolean  @default(true)
+  lastUsedAt  DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  requests    Request[]
+}
+
+// ---------- Requests & traces ----------
+model Request {
+  id          String   @id @default(cuid())
+  // routing
+  apiKeyId    String?
+  accountId   String?
+  profileId   String?
+  // payload summary
+  clientName  String   @default("unknown") // from User-Agent or explicit header
+  taskType    String   @default("general") // coding|architecture|debug|...
+  modelRequested String @default("") // what client asked for
+  modelRouted String   @default("") // what we actually routed to
+  format      String   @default("openai") // openai|anthropic
+  // tokens & cost
+  inputTokens Int      @default(0)
+  outputTokens Int     @default(0)
+  totalTokens Int      @default(0)
+  cost        Float    @default(0)
+  // result
+  status      String   @default("ok") // ok|fallback|cached|error
+  latencyMs   Int      @default(0)
+  errorMessage String  @default("")
+  note        String   @default("") // e.g. "claude quota > 90%"
+  // raw-ish (truncated)
+  systemPrompt String  @default("")
+  userPrompt  String   @default("")
+  // meta
+  createdAt   DateTime @default(now())
+
+  apiKey      ApiKey?  @relation(fields: [apiKeyId], references: [id], onDelete: SetNull)
+  account     Account? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([modelRouted])
+  @@index([status])
+  @@index([accountId])
+}
+
+// Key-value settings store for gateway config
+model Setting {
+  key   String @id
+  value String
+}
+
+
+// ---------- Vibe Coding orchestration ----------
+// Workspace paths are stored relative to the administrator-approved projects root.
+// Runtime paths must always be resolved through the filesystem safety guard.
+model VibeProject {
+  id                    String             @id @default(cuid())
+  name                  String
+  workspaceRelativePath String             @unique
+  active                Boolean            @default(false)
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  platformProfiles      PlatformProfile[]
+  toolchainStatuses     ToolchainStatus[]
+  tasks                 VibeTask[]
+  actionRuns            ActionRun[]
+  approvalRequests      ApprovalRequest[]
+  changeNotes           ChangeNote[]
+  artifacts             Artifact[]
+  graphSnapshots        GraphSnapshot[]
+  botProjectAccess      BotAdminProject[]
+
+  @@index([active])
+  @@index([updatedAt])
+}
+
+model PlatformProfile {
+  id              String      @id @default(cuid())
+  projectId       String
+  kind            String      // node-web|flutter|android-gradle|dotnet|react-native|electron|tauri|...
+  confidence      Int         @default(0) // 0-100 based on static fingerprint evidence
+  metadataJson    String      @default("{}")
+  fingerprintedAt DateTime    @default(now())
+
+  project         VibeProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, kind])
+  @@index([projectId, fingerprintedAt])
+}
+
+model ToolchainStatus {
+  id          String      @id @default(cuid())
+  projectId   String
+  toolchain   String      // node|flutter|android-sdk|gradle|dotnet|adb|...
+  status      String      // unknown|ready|missing|warning|error
+  version     String      @default("")
+  details     String      @default("")
+  checkedAt   DateTime    @default(now())
+
+  project     VibeProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, toolchain])
+  @@index([projectId, checkedAt])
+}
+
+model VibeTask {
+  id                 String       @id @default(cuid())
+  projectId          String
+  parentId           String?
+  title              String
+  description        String       @default("")
+  status             String       @default("planned")
+  intent             String       @default("")
+  acceptanceCriteria String       @default("[]")
+  sortOrder          Int          @default(0)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  project            VibeProject  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  parent             VibeTask?    @relation("VibeTaskHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children           VibeTask[]   @relation("VibeTaskHierarchy")
+  actionRuns         ActionRun[]
+  approvalRequests   ApprovalRequest[]
+  changeNotes        ChangeNote[]
+
+  @@index([projectId, status, sortOrder])
+  @@index([parentId])
+}
+
+model ApprovalRequest {
+  id              String       @id @default(cuid())
+  projectId       String
+  taskId          String?
+  actionId        String
+  riskClass       String
+  status          String       @default("pending")
+  payloadJson     String       @default("{}")
+  payloadHash     String
+  requestedBy     String       @default("dashboard")
+  requestedById   String       @default("")
+  approvedBy      String       @default("")
+  expiresAt       DateTime?
+  resolvedAt      DateTime?
+  createdAt       DateTime     @default(now())
+
+  project         VibeProject  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  task            VibeTask?    @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  actionRuns      ActionRun[]
+
+  @@index([projectId, status, createdAt])
+  @@index([taskId])
+}
+
+model ActionRun {
+  id                String            @id @default(cuid())
+  projectId         String
+  taskId            String?
+  approvalRequestId String?
+  actionId          String
+  label             String
+  kind              String
+  state             String            @default("queued")
+  commandSummary    String            @default("")
+  logTail           String            @default("")
+  logPath           String            @default("")
+  exitCode          Int?
+  startedAt         DateTime?
+  finishedAt        DateTime?
+  createdAt         DateTime          @default(now())
+
+  project           VibeProject       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  task              VibeTask?         @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  approvalRequest   ApprovalRequest?  @relation(fields: [approvalRequestId], references: [id], onDelete: SetNull)
+  artifacts         Artifact[]
+
+  @@index([projectId, state, createdAt])
+  @@index([taskId])
+  @@index([approvalRequestId])
+}
+
+model ChangeNote {
+  id               String       @id @default(cuid())
+  projectId        String
+  taskId           String?
+  title            String
+  summary          String       @default("")
+  changedPathsJson String       @default("[]")
+  beforeHash       String       @default("")
+  afterHash        String       @default("")
+  validationStatus String       @default("not_run")
+  source           String       @default("agent")
+  createdAt        DateTime     @default(now())
+
+  project          VibeProject  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  task             VibeTask?    @relation(fields: [taskId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, createdAt])
+  @@index([taskId])
+}
+
+model Artifact {
+  id           String      @id @default(cuid())
+  projectId    String
+  actionRunId  String?
+  kind         String
+  path         String
+  hash         String      @default("")
+  metadataJson String      @default("{}")
+  createdAt    DateTime    @default(now())
+
+  project      VibeProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  actionRun    ActionRun?  @relation(fields: [actionRunId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, createdAt])
+  @@index([actionRunId])
+}
+
+model GraphSnapshot {
+  id        String      @id @default(cuid())
+  projectId String
+  version   Int
+  source    String      @default("static")
+  createdAt DateTime    @default(now())
+
+  project   VibeProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  nodes     GraphNode[]
+  edges     GraphEdge[]
+
+  @@unique([projectId, version])
+  @@index([projectId, createdAt])
+}
+
+model GraphNode {
+  id           String        @id @default(cuid())
+  snapshotId   String
+  stableKey    String
+  kind         String
+  label        String
+  path         String        @default("")
+  metadataJson String        @default("{}")
+  confidence   Int           @default(0)
+
+  snapshot     GraphSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+
+  @@unique([snapshotId, stableKey])
+  @@index([snapshotId, kind])
+}
+
+model GraphEdge {
+  id           String        @id @default(cuid())
+  snapshotId   String
+  sourceKey    String
+  targetKey    String
+  kind         String
+  confidence   Int           @default(0)
+  metadataJson String        @default("{}")
+
+  snapshot     GraphSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+
+  @@unique([snapshotId, sourceKey, targetKey, kind])
+  @@index([snapshotId, kind])
+}
+
+// ---------- Bot authorization ----------
+// Authorization always uses a canonical transport ID: WhatsApp JID or Telegram numeric user ID.
+// A mutable Telegram username is display metadata only, never an authorization key.
+model BotAdmin {
+  id               String            @id @default(cuid())
+  transport        String
+  principalId      String
+  displayName      String            @default("")
+  username         String            @default("")
+  role             String            @default("admin")
+  state            String            @default("paired")
+  pairingHash      String            @default("")
+  pairingExpiresAt DateTime?
+  lastSeenAt       DateTime?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  projectAccess    BotAdminProject[]
+  events           BotEvent[]
+
+  @@unique([transport, principalId])
+  @@index([transport, state])
+}
+
+model BotAdminProject {
+  id         String      @id @default(cuid())
+  botAdminId String
+  projectId  String
+  createdAt  DateTime    @default(now())
+
+  botAdmin   BotAdmin    @relation(fields: [botAdminId], references: [id], onDelete: Cascade)
+  project    VibeProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([botAdminId, projectId])
+  @@index([projectId])
+}
+
+model BotEvent {
+  id          String     @id @default(cuid())
+  botAdminId  String?
+  transport   String
+  eventId     String
+  chatId      String     @default("")
+  intent      String     @default("")
+  payloadHash String     @default("")
+  state       String     @default("received")
+  createdAt   DateTime   @default(now())
+
+  botAdmin    BotAdmin?  @relation(fields: [botAdminId], references: [id], onDelete: SetNull)
+
+  @@unique([transport, eventId])
+  @@index([botAdminId, createdAt])
+  @@index([transport, state, createdAt])
+}

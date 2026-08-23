@@ -1,0 +1,43 @@
+# 9Router X — Docker Compose
+#
+# Quick start:
+#   docker compose up -d --build
+#
+# The gateway will be available at http://localhost:20128
+# The SQLite database file persists on the host at ./data/custom.db
+
+services:
+  9router-x:
+    build: .
+    container_name: 9router-x
+    ports:
+      # host_port : container_port; defaults to the 9Router-compatible 20128
+      - "${PORT:-20128}:${PORT:-20128}"
+    volumes:
+      # SQLite database lives inside the container at /data/custom.db
+      # (see Dockerfile ENV DATABASE_URL=file:/data/custom.db).
+      # Bind-mount it to ./data on the host so the DB survives `docker compose down`.
+      - ./data:/data
+    environment:
+      DATABASE_URL: "file:/data/custom.db"
+      NODE_ENV: "production"
+      PORT: "${PORT:-20128}"
+      ADMIN_USERNAME: "${ADMIN_USERNAME:?Set ADMIN_USERNAME in .env before starting}"
+      INITIAL_PASSWORD: "${INITIAL_PASSWORD:?Set INITIAL_PASSWORD in .env before starting}"
+      AUTH_SECRET: "${AUTH_SECRET:?Set AUTH_SECRET in .env before starting}"
+      # Optional Vibe Coding add-ons. Keep credentials in the host .env file only.
+      GITHUB_TOKEN: "${GITHUB_TOKEN:-}"
+      NOTION_TOKEN: "${NOTION_TOKEN:-}"
+      NOTION_VERSION: "${NOTION_VERSION:-2025-09-03}"
+      # Optional read-only GitHub release notification.
+      UPDATE_REPOSITORY: "${UPDATE_REPOSITORY:-}"
+      UPDATE_CHECK_ENABLED: "${UPDATE_CHECK_ENABLED:-true}"
+    restart: unless-stopped
+    # Inherit the HEALTHCHECK defined in the Dockerfile; Compose will mark the
+    # service `healthy` once /api/v1/models responds.
+    healthcheck:
+      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:'+process.env.PORT+'/api/v1/models').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3

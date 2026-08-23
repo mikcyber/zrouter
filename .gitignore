@@ -1,0 +1,36 @@
+node_modules/
+.next/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Local state and runtime output
+db/
+data/
+prisma/db/
+projects/
+*.db
+logs/
+*.log
+lint-*.txt
+audit-*.json
+typecheck*.txt
+PRODUCTION_READINESS.md
+login-*-test.json
+auth-cookies.txt
+prod-cookies.txt
+*.pem
+*.key
+*.p12
+*.pfx
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# TypeScript incremental compiler cache
+*.tsbuildinfo

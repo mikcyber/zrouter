@@ -1,0 +1,329 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+/*
+ * Z.ROUTER — Dark AI Infrastructure / NOC palette
+ * bg #080B10  panel #10151D  border #1F2937
+ * primary cyan, healthy green, warning amber, critical red
+ * Glow reserved for: ONLINE / ACTIVE ROUTE / LIVE REQUEST / SELECTED NODE
+ */
+:root {
+  --radius: 0.5rem;
+
+  --background: oklch(0.16 0.012 250);
+  --foreground: oklch(0.93 0.01 240);
+
+  --card: oklch(0.19 0.013 250);
+  --card-foreground: oklch(0.93 0.01 240);
+
+  --popover: oklch(0.19 0.013 250);
+  --popover-foreground: oklch(0.93 0.01 240);
+
+  --primary: oklch(0.78 0.15 200);
+  --primary-foreground: oklch(0.16 0.02 240);
+
+  --secondary: oklch(0.24 0.014 250);
+  --secondary-foreground: oklch(0.93 0.01 240);
+
+  --muted: oklch(0.23 0.013 250);
+  --muted-foreground: oklch(0.66 0.015 245);
+
+  --accent: oklch(0.26 0.02 245);
+  --accent-foreground: oklch(0.93 0.01 240);
+
+  --destructive: oklch(0.64 0.22 25);
+  --border: oklch(0.28 0.014 250);
+  --input: oklch(0.26 0.014 250);
+  --ring: oklch(0.78 0.15 200);
+
+  --chart-1: oklch(0.78 0.15 200);
+  --chart-2: oklch(0.72 0.17 160);
+  --chart-3: oklch(0.78 0.16 90);
+  --chart-4: oklch(0.66 0.2 305);
+  --chart-5: oklch(0.68 0.21 25);
+
+  --sidebar: oklch(0.17 0.012 250);
+  --sidebar-foreground: oklch(0.88 0.01 240);
+  --sidebar-primary: oklch(0.78 0.15 200);
+  --sidebar-primary-foreground: oklch(0.16 0.02 240);
+  --sidebar-accent: oklch(0.24 0.014 250);
+  --sidebar-accent-foreground: oklch(0.93 0.01 240);
+  --sidebar-border: oklch(0.27 0.014 250);
+  --sidebar-ring: oklch(0.78 0.15 200);
+
+  /* NOC semantic tokens */
+  --noc-bg: #080b10;
+  --noc-panel: #10151d;
+  --noc-panel-2: #141b25;
+  --noc-border: #1f2937;
+  --noc-border-soft: #18212d;
+  --noc-cyan: #22d3ee;
+  --noc-cyan-deep: #06b6d4;
+  --noc-green: #34d399;
+  --noc-amber: #fbbf24;
+  --noc-red: #f87171;
+  --noc-violet: #a78bfa;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body {
+    background-color: var(--noc-bg);
+    color: var(--foreground);
+  }
+  body {
+    @apply antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--noc-cyan) 35%, transparent);
+    color: #fff;
+  }
+}
+
+/* ---------- Scrollbars ---------- */
+.noc-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #2a3645 transparent;
+}
+.noc-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.noc-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.noc-scroll::-webkit-scrollbar-thumb {
+  background: #243040;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+.noc-scroll::-webkit-scrollbar-thumb:hover {
+  background: #324156;
+  background-clip: content-box;
+}
+
+/* ---------- Glow utilities (restrained) ---------- */
+.glow-cyan {
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--noc-cyan) 40%, transparent),
+    0 0 18px -4px color-mix(in oklch, var(--noc-cyan) 60%, transparent);
+}
+.glow-green {
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--noc-green) 40%, transparent),
+    0 0 14px -5px color-mix(in oklch, var(--noc-green) 55%, transparent);
+}
+.glow-amber {
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--noc-amber) 45%, transparent),
+    0 0 14px -5px color-mix(in oklch, var(--noc-amber) 55%, transparent);
+}
+.glow-red {
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--noc-red) 45%, transparent),
+    0 0 14px -5px color-mix(in oklch, var(--noc-red) 55%, transparent);
+}
+.text-glow-cyan {
+  text-shadow: 0 0 12px color-mix(in oklch, var(--noc-cyan) 55%, transparent);
+}
+
+/* ---------- NOC panel ---------- */
+.noc-panel {
+  background-color: var(--noc-panel);
+  border: 1px solid var(--noc-border);
+  border-radius: 10px;
+}
+.noc-panel-2 {
+  background-color: var(--noc-panel-2);
+  border: 1px solid var(--noc-border-soft);
+  border-radius: 8px;
+}
+.noc-grid-bg {
+  background-color: var(--noc-bg);
+  background-image:
+    linear-gradient(color-mix(in oklch, var(--noc-cyan) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklch, var(--noc-cyan) 6%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px;
+  background-position: -1px -1px;
+}
+
+/* ---------- Pulsing live dot ---------- */
+.noc-pulse {
+  position: relative;
+}
+.noc-pulse::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  opacity: 0;
+  animation: noc-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes noc-ping {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.7;
+  }
+  70%,
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+/* ---------- Marquee for ticker ---------- */
+.noc-ticker {
+  display: inline-flex;
+  white-space: nowrap;
+  animation: noc-marquee 40s linear infinite;
+}
+@keyframes noc-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* ---------- React Flow overrides (NOC theme) ---------- */
+.react-flow {
+  background-color: transparent;
+}
+.react-flow__attribution {
+  display: none;
+}
+.react-flow__edge-path {
+  stroke: #2a3a4d;
+  stroke-width: 1.5;
+}
+.react-flow__edge.animated .react-flow__edge-path {
+  stroke: var(--noc-cyan);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  animation: noc-dash 0.7s linear infinite;
+  filter: drop-shadow(0 0 4px color-mix(in oklch, var(--noc-cyan) 55%, transparent));
+}
+@keyframes noc-dash {
+  to {
+    stroke-dashoffset: -10;
+  }
+}
+.react-flow__handle {
+  width: 8px;
+  height: 8px;
+  background: var(--noc-cyan);
+  border: 1.5px solid var(--noc-bg);
+  border-radius: 999px;
+}
+.react-flow__controls {
+  background: var(--noc-panel);
+  border: 1px solid var(--noc-border);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: none;
+}
+.react-flow__controls-button {
+  background: transparent;
+  border-bottom: 1px solid var(--noc-border);
+  color: var(--noc-cyan);
+  fill: var(--noc-cyan);
+}
+.react-flow__controls-button:hover {
+  background: var(--noc-panel-2);
+}
+.react-flow__minimap {
+  background: var(--noc-panel) !important;
+  border: 1px solid var(--noc-border);
+  border-radius: 8px;
+}
+.react-flow__background {
+  background-color: transparent;
+}
+
+/* ---------- Scanline sweep for "live" header ---------- */
+.noc-scan {
+  position: relative;
+  overflow: hidden;
+}
+.noc-scan::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklch, var(--noc-cyan) 12%, transparent),
+    transparent
+  );
+  transform: translateX(-100%);
+  animation: noc-scan 3.5s ease-in-out infinite;
+}
+@keyframes noc-scan {
+  0% {
+    transform: translateX(-100%);
+  }
+  60%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* fade-up entrance */
+.noc-fade-up {
+  animation: noc-fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes noc-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
