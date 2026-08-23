@@ -57,8 +57,8 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Install dependencies, including CI development tools
+        run: npm ci --include=dev
 
       - name: Generate Prisma client
         run: npm run db:generate
