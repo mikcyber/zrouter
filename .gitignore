@@ -26,6 +26,34 @@ prod-cookies.txt
 *.p12
 *.pfx
 
+# Local credentials, bot sessions, and integration secrets
+credentials.json
+service-account*.json
+*-service-account*.json
+secrets/
+*.token
+*.secret
+.npmrc
+.aws/
+.ssh/
+auth_info_baileys/
+baileys-auth/
+baileys-session/
+sessions/
+*.session
+
+# Local database variants and SQLite journal files
+*.sqlite
+*.sqlite3
+*-wal
+*-shm
+
+# Local build and test artifacts
+coverage/
+.turbo/
+out/
+dist/
+
 # OS/editor files
 .DS_Store
 Thumbs.db
