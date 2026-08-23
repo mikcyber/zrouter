@@ -46,6 +46,7 @@
     "build": "next build && node scripts/copy-standalone.mjs",
     "start": "node scripts/start-standalone.cjs",
     "lint": "eslint .",
+    "test": "node --test",
     "db:push": "prisma db push",
     "db:push:force": "prisma db push --accept-data-loss",
     "db:generate": "prisma generate",

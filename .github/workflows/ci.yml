@@ -5,10 +5,35 @@ on:
     branches: ["main", "master"]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
+  security:
+    name: Security audit (Node 20)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+          cache: npm
+
+      - name: Install locked dependency graph without lifecycle scripts
+        run: npm ci --ignore-scripts
+
+      - name: Audit production and development dependencies
+        run: npm audit --audit-level=high
+
   verify:
     name: Verify (${{ matrix.os }}, Node ${{ matrix.node }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -37,6 +62,9 @@ jobs:
 
       - name: Generate Prisma client
         run: npm run db:generate
+
+      - name: Run repository safety tests
+        run: npm test
 
       - name: Run ESLint
         run: npm run lint
