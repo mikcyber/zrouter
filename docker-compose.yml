@@ -1,4 +1,4 @@
-# 9Router X — Docker Compose
+# Z.ROUTER — Docker Compose
 #
 # Quick start:
 #   docker compose up -d --build
@@ -11,7 +11,7 @@ services:
     build: .
     container_name: 9router-x
     ports:
-      # host_port : container_port; defaults to the 9Router-compatible 20128
+      # host_port : container_port; defaults to port 20128
       - "${PORT:-20128}:${PORT:-20128}"
     volumes:
       # SQLite database lives inside the container at /data/custom.db
@@ -29,8 +29,8 @@ services:
       GITHUB_TOKEN: "${GITHUB_TOKEN:-}"
       NOTION_TOKEN: "${NOTION_TOKEN:-}"
       NOTION_VERSION: "${NOTION_VERSION:-2025-09-03}"
-      # Optional read-only GitHub release notification.
-      UPDATE_REPOSITORY: "${UPDATE_REPOSITORY:-}"
+      # Optional read-only GitHub release notification. Override for a maintained fork.
+      UPDATE_REPOSITORY: "${UPDATE_REPOSITORY:-mikcyber/zrouter}"
       UPDATE_CHECK_ENABLED: "${UPDATE_CHECK_ENABLED:-true}"
     restart: unless-stopped
     # Inherit the HEALTHCHECK defined in the Dockerfile; Compose will mark the

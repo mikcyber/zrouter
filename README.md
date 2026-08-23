@@ -32,7 +32,7 @@
 
 ## Prasyarat
 
-Pilih **satu** metode instalasi: source install atau Docker. Source install direkomendasikan untuk mencoba aplikasi dan pengembangan lokal. Docker cocok untuk instance yang selalu menyala.
+Untuk rilis saat ini, pilih **satu** metode instalasi yang didukung: source install atau Docker. Source install direkomendasikan untuk mencoba aplikasi dan pengembangan lokal, sedangkan Docker cocok untuk instance yang selalu menyala. Paket CLI global `@mikcyber/zrouter` **belum dipublikasikan untuk instalasi umum**; jangan gunakan `npm install -g @mikcyber/zrouter` sampai status distribusi ini diperbarui melalui GitHub Releases resmi.
 
 | Kebutuhan | Source install | Docker |
 |---|---:|---:|
@@ -257,23 +257,23 @@ Setelah berhasil login:
 | `GITHUB_TOKEN` | kosong | Opsional untuk GitHub private repository atau limit API lebih tinggi. |
 | `NOTION_TOKEN` | kosong | Opsional untuk add-on Notion read-only. |
 | `NOTION_VERSION` | `2025-09-03` | Override versi API Notion bila diperlukan. |
-| `UPDATE_REPOSITORY` | kosong | Repository GitHub sendiri dalam format `owner/repository` untuk notifikasi release. |
+| `UPDATE_REPOSITORY` | `mikcyber/zrouter` | Repository GitHub resmi dalam format `owner/repository` untuk notifikasi release; override bila Anda memelihara fork sendiri. |
 | `UPDATE_CHECK_ENABLED` | `true` | Set `false` untuk menonaktifkan check release GitHub. |
 
 ### GitHub release notification
 
-Z.ROUTER can show a 9router-style dashboard notice when a newer **stable GitHub Release** exists for your own published repository. The server checks only GitHub release metadata and never downloads, installs, executes, or changes code automatically.
+Z.ROUTER dapat menampilkan notifikasi dashboard ketika terdapat **GitHub Release stabil** yang lebih baru. Secara default, instalasi resmi memeriksa metadata release dari `mikcyber/zrouter`. Server hanya membaca metadata release GitHub; server tidak pernah mengunduh, memasang, mengeksekusi, atau mengubah kode secara otomatis.
 
-After you publish the repository, create a Git tag and GitHub Release whose semantic version matches the `version` field in `package.json`, for example `v0.2.2`. Then add this to the server `.env` file:
+Setelah sebuah release dibuat, gunakan Git tag dan GitHub Release yang versi semantiknya sesuai dengan field `version` pada `package.json`, misalnya `v0.3.0`. Untuk instalasi resmi, `.env.example` sudah berisi konfigurasi berikut:
 
 ```env
-UPDATE_REPOSITORY=github-owner/zrouter
+UPDATE_REPOSITORY=mikcyber/zrouter
 UPDATE_CHECK_ENABLED=true
 ```
 
-Restart Z.ROUTER. When the authenticated dashboard is opened, it checks GitHub, caches the result for six hours, and displays a banner only when a newer stable release is available. The **Check update** control in the top bar requests a manual refresh. The banner links to GitHub release notes; the administrator remains responsible for backing up, reviewing the notes, and applying an update with the documented Git commands.
+Jika Anda memelihara fork dengan release sendiri, override `UPDATE_REPOSITORY` dengan format `owner/repository` milik fork tersebut, lalu restart Z.ROUTER. Saat dashboard terautentikasi dibuka, aplikasi memeriksa GitHub, menyimpan hasil selama enam jam, dan hanya menampilkan banner jika tersedia release stabil yang lebih baru. Kontrol **Check update** di top bar meminta pembaruan manual. Banner hanya menautkan release notes; administrator tetap wajib membuat backup, meninjau perubahan, dan menerapkan update dengan langkah Git atau Docker yang terdokumentasi.
 
-Set `UPDATE_CHECK_ENABLED=false` to disable all outbound GitHub update checks. Leave `UPDATE_REPOSITORY` empty when you have not yet published your own repository; no notice will be displayed.
+Set `UPDATE_CHECK_ENABLED=false` untuk menonaktifkan seluruh pemeriksaan update GitHub keluar. Mengosongkan `UPDATE_REPOSITORY` juga menonaktifkan notifikasi repository, tetapi nilai default resmi direkomendasikan untuk instalasi dari repository ini.
 
 ### Ubah port
 

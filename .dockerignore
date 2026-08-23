@@ -1,4 +1,4 @@
-# Build context exclusions for the 9Router X Docker image.
+# Build context exclusions for the Z.ROUTER Docker image.
 # Keeps the build lean and prevents leaking local state / secrets.
 
 # Dependencies (rebuilt inside the image)
@@ -32,16 +32,20 @@ worklog.md
 
 # Env / secrets — never bake into the image
 .env
-.env.local
-.env.*.local
+.env.*
 
 # Docker artifacts themselves (no need to copy into the image)
 Dockerfile
 .dockerignore
 docker-compose.yml
 
+# Private keys / certificates — never bake into the image
+*.pem
+*.key
+*.p12
+*.pfx
+
 # Editor / OS noise
 .DS_Store
-*.pem
 .vscode
 .idea

@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# 9Router X — AI Gateway & Coding Intelligence Platform
+# Z.ROUTER — AI Gateway & Coding Intelligence Platform
 # Multi-stage production image:
 #   deps    → install node_modules with Bun (cached layer)
 #   builder → generate Prisma client + build Next.js standalone bundle
