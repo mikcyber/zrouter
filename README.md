@@ -70,10 +70,10 @@ Node.js harus berstatus minimal `v20.9.0`.
 
 ### 2. Clone, konfigurasi, dan jalankan
 
-Ganti `<URL_REPOSITORY_GITHUB_ANDA>` dengan URL repository GitHub Anda.
+Repository GitHub resmi adalah [`https://github.com/mikcyber/zrouter`](https://github.com/mikcyber/zrouter). Perintah di bawah ini sudah siap disalin apa adanya.
 
 ```powershell
-git clone <URL_REPOSITORY_GITHUB_ANDA> zrouter
+git clone https://github.com/mikcyber/zrouter.git zrouter
 cd zrouter
 
 Copy-Item .env.example .env
@@ -123,7 +123,7 @@ git --version
 Clone dan jalankan Z.ROUTER:
 
 ```bash
-git clone <URL_REPOSITORY_GITHUB_ANDA> zrouter
+git clone https://github.com/mikcyber/zrouter.git zrouter
 cd zrouter
 
 cp .env.example .env
@@ -158,7 +158,7 @@ Docker Compose menjalankan aplikasi dalam container dan menyimpan SQLite databas
 **Windows PowerShell:**
 
 ```powershell
-git clone <URL_REPOSITORY_GITHUB_ANDA> zrouter
+git clone https://github.com/mikcyber/zrouter.git zrouter
 cd zrouter
 Copy-Item .env.example .env
 notepad .env
@@ -167,7 +167,7 @@ notepad .env
 **Linux:**
 
 ```bash
-git clone <URL_REPOSITORY_GITHUB_ANDA> zrouter
+git clone https://github.com/mikcyber/zrouter.git zrouter
 cd zrouter
 cp .env.example .env
 nano .env
@@ -477,7 +477,7 @@ sudo chown -R zrouter:zrouter /opt/zrouter
 Clone aplikasi dan buat build sebagai user service, lalu buat `/etc/zrouter.env`:
 
 ```bash
-sudo -u zrouter git clone <URL_REPOSITORY_GITHUB_ANDA> /opt/zrouter
+sudo -u zrouter git clone https://github.com/mikcyber/zrouter.git /opt/zrouter
 cd /opt/zrouter
 sudo -u zrouter npm ci
 sudo -u zrouter npm run db:generate
