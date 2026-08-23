@@ -2,7 +2,7 @@
 
 > **Self-hosted AI gateway dan control plane Vibe Coding** untuk menghubungkan Cursor, Claude Code, Codex, Cline, Copilot, dan klien kompatibel lain ke provider AI pilihan Anda.
 
-[![CI](https://github.com/mikcyber/zrouter/actions/workflows/ci.yml/badge.svg)](https://github.com/mikcyber/zrouter/actions/workflows/ci.yml)
+[![CI](https://github.com/mikcyber/zrouter/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mikcyber/zrouter/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 Z.ROUTER menyediakan gateway API kompatibel OpenAI/Anthropic, dashboard NOC lokal, routing profile dan fallback, pencatatan request dan biaya, serta fondasi Vibe Coding yang membatasi operasi file pada workspace proyek yang dipilih.
