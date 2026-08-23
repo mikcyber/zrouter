@@ -47,6 +47,7 @@
     "start": "node scripts/start-standalone.cjs",
     "lint": "eslint .",
     "test": "node --test",
+    "test:coverage": "c8 node --test",
     "db:push": "prisma db push",
     "db:push:force": "prisma db push --accept-data-loss",
     "db:generate": "prisma generate",
@@ -55,6 +56,25 @@
     "db:reset": "prisma migrate reset",
     "prepack": "npm run build",
     "prepublishOnly": "npm run lint && npx tsc --noEmit"
+  },
+  "c8": {
+    "all": true,
+    "include": [
+      "src/lib/gateway/**/*.ts"
+    ],
+    "exclude": [
+      "src/lib/gateway/**/*.test.ts",
+      "src/lib/gateway/**/*.spec.ts",
+      "src/lib/gateway/**/__mocks__/**",
+      "src/lib/gateway/**/mocks/**",
+      "src/lib/gateway/**/fixtures/**"
+    ],
+    "reporter": [
+      "text",
+      "lcov"
+    ],
+    "reports-dir": "coverage",
+    "exclude-after-remap": true
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -129,6 +149,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "bun-types": "^1.3.4",
+    "c8": "^12.0.0",
     "eslint": "^9",
     "eslint-config-next": "^16.1.1",
     "tailwindcss": "^4",
