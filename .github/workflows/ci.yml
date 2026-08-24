@@ -99,6 +99,9 @@ jobs:
       - name: Install dependencies, including package build tools
         run: npm ci --include=dev
 
+      - name: Generate Prisma client for the package build
+        run: npm run db:generate
+
       - name: Prepare self-contained production package
         run: npm run package:prepare
 
