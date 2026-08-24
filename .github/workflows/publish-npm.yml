@@ -1,0 +1,56 @@
+name: Publish npm package
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    name: Publish @mikcyber/zrouter
+    if: github.repository == 'mikcyber/zrouter'
+    runs-on: ubuntu-latest
+    environment: npm-production
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out the signed release tag
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Set up release Node.js and npm
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24.x
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - name: Install locked release dependencies
+        run: npm ci --include=dev
+
+      - name: Generate Prisma client
+        run: npm run db:generate
+
+      - name: Run release quality gates
+        run: |
+          npm test
+          npm run lint
+          npx tsc --noEmit
+
+      - name: Prepare the staged production package
+        run: npm run package:prepare
+
+      - name: Require the tag to match the staged package version
+        shell: bash
+        run: |
+          expected_version="${GITHUB_REF_NAME#v}"
+          actual_version="$(node -p "require('./dist/npm/package.json').version")"
+          test "$expected_version" = "$actual_version"
+
+      - name: Publish from the validated staged package
+        run: npm publish ./dist/npm --access public --provenance

@@ -9,6 +9,8 @@ Z.ROUTER menyediakan gateway API kompatibel OpenAI/Anthropic, dashboard NOC loka
 
 > **Status distribusi saat ini:** instalasi yang didukung adalah **source install** dan **Docker**. Paket global `@mikcyber/zrouter` belum dipublikasikan untuk penggunaan umum. Jangan jalankan `npm install -g @mikcyber/zrouter` sampai rilis resmi menyatakan paket tersebut tersedia.
 
+> **Untuk pemilik rilis:** workflow publikasi npm dan checklist Trusted Publisher tersedia di [`docs/npm-release-owner.md`](docs/npm-release-owner.md). Dokumen ini tidak mengubah status paket global yang belum dirilis.
+
 > **Baru pertama kali?** Pilih **satu** metode instalasi di bawah, bukan semuanya. **Source install** memakai launcher production `npm run launcher`: launcher menyiapkan runtime, membuat database lokal, lalu menyediakan menu untuk membuka Web UI otomatis. **Docker Compose** cocok untuk instance yang lebih terisolasi atau tetap menyala. Setelah aplikasi berjalan, buka `http://localhost:20128` dan lanjutkan ke [Login dan konfigurasi pertama](#login-dan-konfigurasi-pertama).
 
 ## Daftar isi

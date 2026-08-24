@@ -58,3 +58,23 @@ test("pull requests run audit and automated test gates", async () => {
   assert.match(workflow, /npm pack \.\/dist\/npm/);
   assert.match(workflow, /verify-packed-install\.mjs/);
 });
+
+test("npm publication is tag-bound, OIDC-based, and protected before registry release", async () => {
+  const workflow = await readProjectFile(".github/workflows/publish-npm.yml");
+  const ownerGuide = await readProjectFile("docs/npm-release-owner.md");
+
+  assert.match(workflow, /tags:/);
+  assert.match(workflow, /- "v\*"/);
+  assert.match(workflow, /id-token: write/);
+  assert.match(workflow, /runs-on: ubuntu-latest/);
+  assert.match(workflow, /environment: npm-production/);
+  assert.match(workflow, /node-version: 24\.x/);
+  assert.match(workflow, /npm ci --include=dev/);
+  assert.match(workflow, /npm run db:generate/);
+  assert.match(workflow, /npm run package:prepare/);
+  assert.match(workflow, /GITHUB_REF_NAME#v/);
+  assert.match(workflow, /npm publish \.\/dist\/npm --access public --provenance/);
+  assert.match(ownerGuide, /publish-npm\.yml/);
+  assert.match(ownerGuide, /npm-production/);
+  assert.match(ownerGuide, /tersedia di registry npm/i);
+});
