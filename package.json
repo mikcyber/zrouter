@@ -1,6 +1,6 @@
 {
   "name": "@mikcyber/zrouter",
-  "version": "0.3.0-beta.1",
+  "version": "0.3.0",
   "private": false,
   "description": "Self-hosted AI gateway, multi-provider router, and approval-gated Vibe Coding control plane.",
   "license": "MIT",
