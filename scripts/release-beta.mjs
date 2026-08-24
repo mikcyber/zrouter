@@ -132,8 +132,8 @@ function runQualityGate() {
   command("npm", ["run", "db:generate"]);
   command("npm", ["run", "lint"]);
   command("npx", ["tsc", "--noEmit"]);
-  command("npm", ["run", "build"]);
-  command("npm", ["pack", "--dry-run"]);
+  command("npm", ["run", "package:prepare"]);
+  command("npm", ["pack", "--prefix", "dist/npm", "--dry-run", "--ignore-scripts"]);
 }
 
 async function confirmPush({ tag, remote, branch }) {

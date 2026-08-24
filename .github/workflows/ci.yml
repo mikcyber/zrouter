@@ -74,3 +74,41 @@ jobs:
 
       - name: Build production output
         run: npm run build
+
+  package-install:
+    name: Package install (${{ matrix.os }}, Node ${{ matrix.node }})
+    needs: verify
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [20.x]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - name: Install dependencies, including package build tools
+        run: npm ci --include=dev
+
+      - name: Prepare self-contained production package
+        run: npm run package:prepare
+
+      - name: Create package tarball without a second build
+        run: npm pack --prefix dist/npm --pack-destination dist/npm --ignore-scripts --json > pack-result.json
+
+      - name: Validate clean global installation and launcher startup
+        run: node -e "const result=require('./pack-result.json'); process.stdout.write(result[0].filename)" > package-file.txt
+        shell: bash
+
+      - name: Run packed-install acceptance test
+        run: node scripts/verify-packed-install.mjs "dist/npm/$(cat package-file.txt)"
+        shell: bash

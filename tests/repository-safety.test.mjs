@@ -18,7 +18,8 @@ test("public package metadata exposes the intended future CLI distribution", asy
   assert.equal(packageJson.license, "MIT");
   assert.equal(packageJson.bin?.zrouter, "bin/index.js");
   assert.ok(Array.isArray(packageJson.files));
-  assert.ok(packageJson.files.includes(".next/standalone/"));
+  assert.ok(packageJson.files.includes(".next/npm-runtime/"));
+  assert.equal(packageJson.scripts?.["package:prepare"], "npm run build && node scripts/prepare-npm-package.mjs");
   assert.equal(packageJson.scripts?.test, "node --test");
 });
 
@@ -45,4 +46,6 @@ test("pull requests run audit and automated test gates", async () => {
   assert.match(workflow, /^\s*pull_request:/m);
   assert.match(workflow, /npm audit --audit-level=high/);
   assert.match(workflow, /npm test/);
+  assert.match(workflow, /package:prepare/);
+  assert.match(workflow, /verify-packed-install\.mjs/);
 });

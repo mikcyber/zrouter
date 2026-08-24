@@ -11,6 +11,7 @@
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const fsp = require("node:fs/promises");
+const http = require("node:http");
 const net = require("node:net");
 const os = require("node:os");
 const path = require("node:path");
@@ -199,12 +200,23 @@ function sleep(milliseconds) {
 }
 
 async function isGatewayReady(host, port) {
-  try {
-    const response = await fetch(gatewayHealthUrl(host, port), { signal: AbortSignal.timeout(2_000) });
-    return response.ok;
-  } catch {
-    return false;
-  }
+  return new Promise((resolve) => {
+    let settled = false;
+    const complete = (value) => {
+      if (settled) return;
+      settled = true;
+      resolve(value);
+    };
+    const request = http.get(gatewayHealthUrl(host, port), (response) => {
+      response.resume();
+      complete((response.statusCode ?? 500) >= 200 && (response.statusCode ?? 500) < 400);
+    });
+    request.once("error", () => complete(false));
+    request.setTimeout(2_000, () => {
+      request.destroy();
+      complete(false);
+    });
+  });
 }
 
 async function waitForGateway(host, port, timeout = GATEWAY_READY_TIMEOUT_MS) {
@@ -233,7 +245,28 @@ function openBrowser(url) {
   child.unref();
 }
 
+function restorePackedPrismaExternals(packedRuntime) {
+  const externalRoot = path.join(packedRuntime, ".next", "node_modules", "@prisma");
+  if (!fs.existsSync(externalRoot)) return;
+
+  const destinationRoot = path.join(PACKAGE_ROOT, "node_modules", "@prisma");
+  for (const name of fs.readdirSync(externalRoot)) {
+    if (!name.startsWith("client-")) continue;
+    const source = path.join(externalRoot, name);
+    const destination = path.join(destinationRoot, name);
+    if (!fs.existsSync(source) || fs.existsSync(destination)) continue;
+    fs.mkdirSync(destinationRoot, { recursive: true });
+    fs.cpSync(source, destination, { recursive: true, force: true });
+  }
+}
+
 async function ensureStandaloneRuntime() {
+  const packedRuntime = path.join(PACKAGE_ROOT, ".next", "npm-runtime", "server.js");
+  if (fs.existsSync(packedRuntime)) {
+    restorePackedPrismaExternals(path.dirname(packedRuntime));
+    return packedRuntime;
+  }
+
   const standaloneServer = path.join(PACKAGE_ROOT, ".next", "standalone", "server.js");
   if (fs.existsSync(standaloneServer)) return standaloneServer;
 

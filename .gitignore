@@ -53,6 +53,9 @@ coverage/
 .turbo/
 out/
 dist/
+*.tgz
+pack-result.json
+package-file.txt
 
 # OS/editor files
 .DS_Store

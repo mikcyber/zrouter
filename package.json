@@ -19,7 +19,7 @@
   },
   "files": [
     "bin/",
-    ".next/standalone/",
+    ".next/npm-runtime/",
     "prisma/schema.prisma",
     "README.md",
     "LICENSE"
@@ -52,6 +52,8 @@
     "db:push": "prisma db push",
     "db:push:force": "prisma db push --accept-data-loss",
     "db:generate": "prisma generate",
+    "package:prepare": "npm run build && node scripts/prepare-npm-package.mjs",
+    "pack:dry-run": "npm run package:prepare && npm pack --prefix dist/npm --dry-run --ignore-scripts",
     "release:beta": "node scripts/release-beta.mjs",
     "db:migrate": "prisma migrate dev",
     "db:reset": "prisma migrate reset",

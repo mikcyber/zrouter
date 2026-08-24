@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  serverExternalPackages: ["@prisma/client", "prisma"],
   async rewrites() {
     return [
       { source: "/v1", destination: "/api/v1" },
