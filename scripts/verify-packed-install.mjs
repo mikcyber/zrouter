@@ -26,7 +26,7 @@ function command(commandName, args, options = {}) {
     encoding: "utf8",
     stdio: "pipe",
     shell: false,
-    timeout: 180_000,
+    timeout: 600_000,
     ...options,
   });
 }
@@ -98,7 +98,14 @@ try {
   console.log("Installing packed package into an isolated global prefix...");
   command(npmInvocation.command, [...npmInvocation.prefix, "install", "--global", "--ignore-scripts", "--no-audit", "--fund=false", "--prefer-offline", "--prefix", prefix, packageArchive]);
 
-  const packageRoot = path.join(prefix, "node_modules", "@mikcyber", "zrouter");
+  const globalModulesRoot = command(npmInvocation.command, [
+    ...npmInvocation.prefix,
+    "root",
+    "--global",
+    "--prefix",
+    prefix,
+  ]).trim();
+  const packageRoot = path.join(globalModulesRoot, "@mikcyber", "zrouter");
   const launcher = path.join(packageRoot, "bin", "index.js");
   const runtime = path.join(packageRoot, ".next", "npm-runtime", "server.js");
   const prismaCli = path.join(packageRoot, "node_modules", "prisma", "build", "index.js");

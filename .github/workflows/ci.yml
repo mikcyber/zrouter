@@ -106,7 +106,7 @@ jobs:
         run: npm run package:prepare
 
       - name: Create package tarball without a second build
-        run: npm pack --prefix dist/npm --pack-destination dist/npm --ignore-scripts --json > pack-result.json
+        run: npm pack ./dist/npm --pack-destination dist/npm --ignore-scripts --json > pack-result.json
 
       - name: Validate clean global installation and launcher startup
         run: node -e "const result=require('./pack-result.json'); process.stdout.write(result[0].filename)" > package-file.txt

@@ -245,8 +245,8 @@ function openBrowser(url) {
   child.unref();
 }
 
-function restorePackedPrismaExternals(packedRuntime) {
-  const externalRoot = path.join(packedRuntime, ".next", "node_modules", "@prisma");
+function restorePackedPrismaExternals() {
+  const externalRoot = path.join(PACKAGE_ROOT, "prisma-runtime");
   if (!fs.existsSync(externalRoot)) return;
 
   const destinationRoot = path.join(PACKAGE_ROOT, "node_modules", "@prisma");
@@ -263,7 +263,7 @@ function restorePackedPrismaExternals(packedRuntime) {
 async function ensureStandaloneRuntime() {
   const packedRuntime = path.join(PACKAGE_ROOT, ".next", "npm-runtime", "server.js");
   if (fs.existsSync(packedRuntime)) {
-    restorePackedPrismaExternals(path.dirname(packedRuntime));
+    restorePackedPrismaExternals();
     return packedRuntime;
   }
 

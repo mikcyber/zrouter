@@ -21,6 +21,14 @@ test("public package metadata exposes the intended future CLI distribution", asy
   assert.ok(packageJson.files.includes(".next/npm-runtime/"));
   assert.equal(packageJson.scripts?.["package:prepare"], "npm run build && node scripts/prepare-npm-package.mjs");
   assert.equal(packageJson.scripts?.test, "node --test");
+
+  const packageStaging = await readProjectFile("scripts/prepare-npm-package.mjs");
+  const launcher = await readProjectFile("bin/index.js");
+  const releaseScript = await readProjectFile("scripts/release-beta.mjs");
+  assert.match(packageStaging, /"prisma-runtime"/);
+  assert.match(launcher, /path\.join\(PACKAGE_ROOT, "prisma-runtime"\)/);
+  assert.match(packageJson.scripts?.["pack:dry-run"] ?? "", /npm pack \.\/dist\/npm/);
+  assert.match(releaseScript, /"\.\/dist\/npm"/);
 });
 
 test("local secret and runtime-state paths remain ignored", async () => {
@@ -47,5 +55,6 @@ test("pull requests run audit and automated test gates", async () => {
   assert.match(workflow, /npm audit --audit-level=high/);
   assert.match(workflow, /npm test/);
   assert.match(workflow, /package:prepare/);
+  assert.match(workflow, /npm pack \.\/dist\/npm/);
   assert.match(workflow, /verify-packed-install\.mjs/);
 });
