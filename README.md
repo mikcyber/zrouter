@@ -9,11 +9,13 @@ Z.ROUTER menyediakan gateway API kompatibel OpenAI/Anthropic, dashboard NOC loka
 
 > **Status distribusi saat ini:** instalasi yang didukung adalah **source install** dan **Docker**. Paket global `@mikcyber/zrouter` belum dipublikasikan untuk penggunaan umum. Jangan jalankan `npm install -g @mikcyber/zrouter` sampai rilis resmi menyatakan paket tersebut tersedia.
 
+> **Baru pertama kali?** Pilih **satu** metode instalasi di bawah, bukan semuanya. **Source install** memakai launcher production `npm run launcher`: launcher menyiapkan runtime, membuat database lokal, lalu menyediakan menu untuk membuka Web UI otomatis. **Docker Compose** cocok untuk instance yang lebih terisolasi atau tetap menyala. Setelah aplikasi berjalan, buka `http://localhost:20128` dan lanjutkan ke [Login dan konfigurasi pertama](#login-dan-konfigurasi-pertama).
+
 ## Daftar isi
 
 - [Yang Anda dapatkan](#yang-anda-dapatkan)
 - [Tampilan aplikasi](#tampilan-aplikasi)
-- [Pilih cara instalasi](#pilih-cara-instalasi)
+- [Pilih satu cara instalasi](#pilih-satu-cara-instalasi)
 - [Instalasi Windows](#instalasi-windows)
 - [Instalasi Linux](#instalasi-linux)
 - [Instalasi Docker](#instalasi-docker)
@@ -44,7 +46,7 @@ Z.ROUTER menyediakan gateway API kompatibel OpenAI/Anthropic, dashboard NOC loka
 
 ![Halaman login Z.ROUTER](docs/images/login.png)
 
-Halaman login melindungi pengaturan provider, profile routing, dan gateway. Default `admin / 123456` hanya berlaku untuk mode development lokal. Jangan gunakan kredensial tersebut pada production.
+Halaman login melindungi pengaturan provider, profile routing, dan gateway. Pada peluncuran production lokal pertama melalui launcher, `admin / 123456` hanya dapat dipakai pada loopback lokal. Ganti password dari Settings sebelum mengaktifkan akses jaringan.
 
 ### Dashboard NOC
 
@@ -54,14 +56,24 @@ Dashboard menyatukan ringkasan routing, cost intelligence, provider/model health
 
 > Screenshot dibuat dari instance demo lokal tanpa API key provider, data akun pengguna, atau session bot. Nilai kosong pada dashboard adalah kondisi normal sebelum provider dikonfigurasi.
 
-## Pilih cara instalasi
+## Pilih satu cara instalasi
 
-| Metode | Cocok untuk | Yang diperlukan |
-|---|---|---|
-| **Source install** | Windows/Linux lokal, pengembangan, dan inspeksi source code | Node.js `20.9+`, npm, Git |
-| **Docker Compose** | Server yang selalu menyala atau deployment terisolasi | Docker Engine, Docker Compose, Git |
+| Jika tujuan Anda | Pilihan yang disarankan | Yang perlu dipasang terlebih dahulu | Lanjut ke |
+|---|---|---|---|
+| Mencoba di PC Windows atau ingin mengubah source code | **Source install Windows** | Node.js `20.9+`, npm, Git | [Instalasi Windows](#instalasi-windows) |
+| Mencoba atau mengembangkan langsung di komputer Linux | **Source install Linux** | Node.js `20.9+`, npm, Git | [Instalasi Linux](#instalasi-linux) |
+| Menjalankan aplikasi dalam container atau pada server Linux | **Docker Compose** | Docker Desktop/Engine, Docker Compose, Git | [Instalasi Docker](#instalasi-docker) |
 
-Semua contoh memakai port default **20128**. Buka dashboard dari mesin yang menjalankan server melalui `http://localhost:20128`.
+Semua contoh memakai port default **20128**. Buka dashboard dari mesin yang menjalankan server melalui `http://localhost:20128`. Jangan menjalankan `npm install -g @mikcyber/zrouter`; jalur tersebut belum dirilis.
+
+### Pemeriksaan awal sebelum instalasi
+
+Jalankan hanya pemeriksaan yang sesuai dengan metode pilihan Anda. Bila perintah menampilkan nomor versi, Anda siap lanjut. Bila perintah tidak ditemukan, pasang prasyaratnya terlebih dahulu lalu tutup dan buka ulang terminal.
+
+| Metode | Perintah pemeriksaan |
+|---|---|
+| Source install | `node --version`, `npm --version`, `git --version` |
+| Docker Compose | `docker --version`, `docker compose version`, `git --version` |
 
 Repository resmi: **https://github.com/mikcyber/zrouter**
 
@@ -86,7 +98,7 @@ git --version
 
 Node.js harus minimal `v20.9.0`.
 
-### 2. Clone, instal, dan jalankan
+### 2. Clone, instal, dan buka launcher production
 
 Salin blok ini apa adanya:
 
@@ -94,20 +106,17 @@ Salin blok ini apa adanya:
 git clone https://github.com/mikcyber/zrouter.git zrouter
 cd zrouter
 
-Copy-Item .env.example .env
 npm ci
-npm run db:generate
-npm run db:push
-npm run dev
+npm run launcher
 ```
 
-Tunggu sampai terminal menampilkan URL lokal, lalu buka:
+Pada peluncuran pertama, launcher membuat konfigurasi dan database lokal, lalu menyiapkan standalone production runtime. Setelah menu muncul, pilih **`1. Web UI (open in browser)`**. Browser akan terbuka otomatis ke:
 
 ```text
 http://localhost:20128
 ```
 
-Untuk menghentikan server development, tekan `Ctrl+C` pada terminal yang menjalankan `npm run dev`.
+Gunakan pilihan **`4. Stop launcher-managed server`** untuk menghentikan server yang dijalankan dari menu, atau pilih **`5. Exit`** untuk menghentikan server tersebut dan keluar. Launcher ini tidak menjalankan `npm run dev`.
 
 ## Instalasi Linux
 
@@ -123,7 +132,7 @@ git --version
 
 Node.js harus minimal `v20.9.0`.
 
-### 2. Clone, instal, dan jalankan
+### 2. Clone, instal, dan buka launcher production
 
 Salin blok ini apa adanya:
 
@@ -131,18 +140,33 @@ Salin blok ini apa adanya:
 git clone https://github.com/mikcyber/zrouter.git zrouter
 cd zrouter
 
-cp .env.example .env
 npm ci
-npm run db:generate
-npm run db:push
-npm run dev
+npm run launcher
 ```
 
-Buka `http://localhost:20128` dari mesin yang menjalankan server. Jika server tidak memiliki browser desktop, gunakan SSH tunnel atau reverse proxy privat; jangan membuka dashboard admin langsung ke internet tanpa konfigurasi production dan boundary jaringan yang sesuai.
+Pada peluncuran pertama, launcher membuat konfigurasi dan database lokal, lalu menyiapkan standalone production runtime. Setelah menu muncul, pilih **`1. Web UI (open in browser)`**. Browser akan terbuka otomatis ke `http://localhost:20128` pada komputer desktop. Jika server Linux tidak memiliki browser desktop, gunakan `npm run launcher -- start` untuk menjalankan server production di terminal lalu akses melalui SSH tunnel atau reverse proxy privat; jangan membuka dashboard admin langsung ke internet tanpa konfigurasi production dan boundary jaringan yang sesuai.
 
 ## Instalasi Docker
 
 Docker Compose cocok untuk instance yang ingin dijalankan terus-menerus. Database SQLite akan disimpan pada folder host `./data`.
+
+### 0. Pasang dan buka Docker
+
+**Windows.** Instal [Docker Desktop](https://www.docker.com/products/docker-desktop/), lalu buka aplikasinya dan selesaikan permintaan aktivasi WSL 2 bila muncul. Setelah status Docker Desktop menunjukkan bahwa engine berjalan, buka PowerShell dan verifikasi:
+
+```powershell
+docker --version
+docker compose version
+git --version
+```
+
+**Linux.** Instal Docker Engine, Docker Compose plugin, dan Git sesuai distribusi Anda. Setelah itu verifikasi dengan perintah yang sama:
+
+```bash
+docker --version
+docker compose version
+git --version
+```
 
 ### 1. Clone dan buat environment file
 
@@ -176,15 +200,22 @@ AUTH_SECRET=ganti-dengan-secret-acak-panjang-dan-unik
 
 Jangan commit `.env`, password, API key, session bot, atau database. Aturan `.gitignore` dan `.dockerignore` sudah dirancang untuk mengabaikan material lokal tersebut, tetapi Anda tetap harus memeriksa `git status` sebelum commit.
 
+Untuk instalasi Docker standar, cukup isi tiga nilai di atas. Docker Compose otomatis memakai mode production dan menyimpan database di folder `data/` pada komputer host. Jangan menyalin password atau `AUTH_SECRET` ke issue GitHub, chat publik, atau source repository.
+
 ### 3. Build dan mulai container
 
 ```bash
 docker compose up -d --build
 docker compose ps
+```
+
+Tunggu sekitar 20–60 detik saat build pertama. Status service dapat berubah dari `starting` menjadi `healthy`; periksa ulang dengan `docker compose ps` bila perlu. Jika service tidak berjalan atau statusnya tidak sehat, lihat log berikut:
+
+```bash
 docker compose logs -f
 ```
 
-Buka `http://localhost:20128`. Untuk menghentikan container tanpa menghapus data:
+Tekan `Ctrl+C` untuk keluar dari tampilan log; container akan tetap berjalan di background. Setelah status sehat, buka `http://localhost:20128`. Untuk menghentikan container tanpa menghapus data:
 
 ```bash
 docker compose down
@@ -192,16 +223,16 @@ docker compose down
 
 ## Login dan konfigurasi pertama
 
-### Login development
+### Login pertama melalui launcher production
 
-Untuk source install dengan `.env.example` tanpa modifikasi dan `NODE_ENV=development`, gunakan:
+Untuk source install yang dijalankan dengan `npm run launcher`, konfigurasi local-first menggunakan mode production dan hanya bind ke `127.0.0.1`. Pada login pertama, gunakan:
 
-| Field | Nilai development lokal |
+| Field | Nilai awal lokal |
 |---|---|
 | Username | `admin` |
 | Password | `123456` |
 
-> Default ini hanya untuk development lokal. Pada production, `ADMIN_USERNAME`, `INITIAL_PASSWORD`, dan `AUTH_SECRET` wajib diisi. Password harus minimal 12 karakter dan tidak boleh `123456`.
+> Default ini hanya diizinkan sementara untuk instance launcher yang hanya dapat diakses dari komputer lokal. Ganti password dari Settings sebelum mengaktifkan akses jaringan. Docker dan deployment production non-loopback tetap mengharuskan `ADMIN_USERNAME`, `INITIAL_PASSWORD`, serta `AUTH_SECRET` yang kuat.
 
 ### Tambahkan provider, account, dan model
 
@@ -271,7 +302,7 @@ UI allowlist WhatsApp/Telegram disediakan sebagai fondasi administrasi, tetapi w
 
 ## Environment variables
 
-Salin `.env.example` menjadi `.env`, lalu ubah hanya nilai yang diperlukan.
+Launcher source-install menyimpan konfigurasi produksi dan database secara lokal pada folder data user, sehingga tidak memerlukan file `.env` untuk menjalankan menu awal. File `.env` tetap dipakai untuk Docker serta konfigurasi lanjutan yang memang memerlukan environment variable.
 
 | Variabel | Default | Kegunaan |
 |---|---|---|
@@ -290,17 +321,18 @@ Salin `.env.example` menjadi `.env`, lalu ubah hanya nilai yang diperlukan.
 
 ### Ganti port
 
+Untuk menjalankan server production pada port lain tanpa menu browser, gunakan perintah berikut.
+
 **PowerShell**
 
 ```powershell
-$env:PORT = "20129"
-npm run dev
+npm run launcher -- start --port 20129
 ```
 
 **Linux Bash**
 
 ```bash
-PORT=20129 npm run dev
+npm run launcher -- start --port 20129
 ```
 
 Untuk Docker, ubah `PORT` di `.env`, lalu jalankan kembali `docker compose up -d`.
@@ -318,19 +350,17 @@ Buat backup terlebih dahulu, lalu jalankan:
 ```bash
 git pull --ff-only origin main
 npm ci
-npm run db:generate
-npm run db:push
 npm run build
-npm run start
+npm run launcher
 ```
 
-Untuk development, gunakan `npm run dev` setelah update. Jangan menggunakan `git pull` tanpa memeriksa perubahan lokal Anda.
+Setelah update, launcher akan menggunakan production runtime yang telah dibangun kembali. Jangan menggunakan `git pull` tanpa memeriksa perubahan lokal Anda.
 
 ### Lokasi data dan backup
 
 | Metode | Lokasi database | Backup minimum |
 |---|---|---|
-| Source install | `prisma/db/` sesuai `DATABASE_URL` | Salin file database saat aplikasi dihentikan. |
+| Source install melalui launcher | Folder data user Z.ROUTER (`%LOCALAPPDATA%\ZROUTER` pada Windows atau `~/.local/state/zrouter` pada Linux) | Salin database dan konfigurasi hanya saat aplikasi dihentikan; simpan backup secara terenkripsi. |
 | Docker | `./data/` pada host | Salin folder `data/` atau volume yang digunakan. |
 
 Simpan backup di lokasi terenkripsi dan akses-terbatas. Uji prosedur restore sebelum mengandalkannya untuk data penting.
@@ -344,14 +374,17 @@ Untuk production, gunakan `NODE_ENV=production`, password kuat, `AUTH_SECRET` un
 | Gejala | Pemeriksaan dan solusi |
 |---|---|
 | `node` atau `npm` tidak ditemukan | Tutup/buka terminal setelah instalasi Node.js, lalu cek `node --version`. |
-| Port `20128` sudah dipakai | Gunakan variabel `PORT` lain, misalnya `20129`, lalu restart aplikasi. |
-| Login tidak berhasil di source development | Pastikan `.env` memakai `NODE_ENV=development`; untuk production, isi semua kredensial yang diwajibkan. |
-| Database/Prisma error | Jalankan `npm run db:generate` lalu `npm run db:push` dari root repository. |
+| `docker` atau `docker compose` tidak ditemukan | Instal dan buka Docker Desktop pada Windows, atau instal Docker Engine beserta Compose plugin pada Linux. Jalankan ulang pemeriksaan awal setelahnya. |
+| Docker Desktop tidak mau mulai | Pastikan virtualisasi aktif dan ikuti permintaan Docker Desktop untuk mengaktifkan WSL 2. Restart komputer bila instalernya meminta. |
+| Port `20128` sudah dipakai | Hentikan aplikasi lain yang memakai port tersebut atau jalankan `npm run launcher -- start --port 20129`. |
+| Launcher mengatakan runtime belum tersedia | Jalankan `npm ci` dari root repository, lalu ulangi `npm run launcher`. Launcher akan membuat production build pada peluncuran pertama. |
+| Login pertama melalui launcher gagal | Pastikan akses dilakukan dari `http://localhost:20128`. Gunakan `admin / 123456` hanya untuk login lokal pertama, lalu segera ganti password dari Settings. |
+| Database/Prisma error | Jalankan kembali `npm run launcher`; pada peluncuran awal, launcher akan menyiapkan Prisma dan database lokal. |
 | Dashboard kosong | Tambahkan provider, account, model, dan profile. Nilai nol/blank normal sebelum ada traffic. |
 | Docker tidak mulai | Jalankan `docker compose logs -f`, lalu pastikan `ADMIN_USERNAME`, `INITIAL_PASSWORD`, dan `AUTH_SECRET` telah diisi di `.env`. |
 | Provider gagal merespons | Periksa API key, base URL provider, model ID, serta profile/fallback chain pada dashboard. |
 
-Untuk memeriksa source install, lihat output terminal yang menjalankan `npm run dev` atau `npm run start`. Untuk Docker, gunakan:
+Untuk memeriksa source install, gunakan menu **Server status** dan **Show log location**, atau baca file log yang ditampilkan launcher. Untuk Docker, gunakan:
 
 ```bash
 docker compose logs -f
@@ -361,7 +394,7 @@ docker compose logs -f
 
 | Area | Status saat ini |
 |---|---|
-| Source install Windows/Linux | Didukung dan didokumentasikan di atas. |
+| Source install Windows/Linux | Didukung melalui launcher terminal production; Web UI dapat dibuka otomatis dari menu. |
 | Docker Compose | Didukung; kredensial production diwajibkan melalui `.env`. |
 | Paket npm global | Belum dipublikasikan atau divalidasi untuk penggunaan umum. |
 | Action Console | Tersedia dengan catalog server dan approval-gate; bukan shell bebas. |

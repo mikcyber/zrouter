@@ -1,12 +1,11 @@
 #!/usr/bin/env node
 /* eslint-disable @typescript-eslint/no-require-imports -- CommonJS keeps this global npm bin executable compatible with the current package type. */
 /*
- * Z.ROUTER CLI bootstrap.
+ * Z.ROUTER production terminal launcher.
  *
- * This file is intended for a future published npm CLI package. It deliberately
- * does not run from npm postinstall. `setup` is explicit because it creates
- * local credentials and a SQLite database; `start` runs the prebuilt standalone
- * server on loopback by default.
+ * `zrouter` is a beginner-facing local launcher. It configures a loopback-only
+ * production install, prepares the standalone runtime when running from source,
+ * then offers controls for the Web UI and the launcher-managed server.
  */
 
 const crypto = require("node:crypto");
@@ -24,6 +23,10 @@ const DEFAULT_PORT = 20128;
 const CONFIG_VERSION = 1;
 const DEFAULT_ADMIN_USERNAME = "admin";
 const DEFAULT_ADMIN_PASSWORD = "123456";
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
+const GATEWAY_READY_TIMEOUT_MS = 45_000;
+
+let launcherServer = null;
 
 function fail(message, code = 1) {
   console.error(`\nZ.ROUTER: ${message}`);
@@ -132,47 +135,6 @@ function ask(question) {
   return new Promise((resolve) => interface_.question(question, (answer) => { interface_.close(); resolve(answer.trim()); }));
 }
 
-function askSecret(question) {
-  if (!process.stdin.isTTY || !process.stdout.isTTY) throw new Error("A TTY is required for an interactive password. Use --password-env in non-interactive environments.");
-  return new Promise((resolve, reject) => {
-    let value = "";
-    let done = false;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      process.stdin.setRawMode(false);
-      process.stdin.pause();
-      process.stdin.removeListener("data", onData);
-      process.stdout.write("\n");
-      resolve(value);
-    };
-    const cancel = () => {
-      if (done) return;
-      done = true;
-      process.stdin.setRawMode(false);
-      process.stdin.pause();
-      process.stdin.removeListener("data", onData);
-      process.stdout.write("\n");
-      reject(new Error("Password entry cancelled."));
-    };
-    const onData = (chunk) => {
-      for (const character of chunk.toString("utf8")) {
-        if (character === "\r" || character === "\n") return finish();
-        if (character === "\u0003") return cancel();
-        if (character === "\u007f" || character === "\b") {
-          if (value) { value = value.slice(0, -1); process.stdout.write("\b \b"); }
-          continue;
-        }
-        if (character >= " ") { value += character; process.stdout.write("*"); }
-      }
-    };
-    process.stdout.write(question);
-    process.stdin.setRawMode(true);
-    process.stdin.resume();
-    process.stdin.on("data", onData);
-  });
-}
-
 function validateUsername(username) {
   if (!/^[A-Za-z0-9_.-]{3,64}$/.test(username)) throw new Error("Admin username must be 3-64 letters, numbers, dots, dashes, or underscores.");
   return username;
@@ -186,7 +148,7 @@ function validatePassword(password, { allowDefault = false } = {}) {
 
 function executable(relative) {
   const target = path.join(PACKAGE_ROOT, relative);
-  if (!fs.existsSync(target)) throw new Error(`Required application runtime is missing: ${target}. This CLI requires a package containing a built standalone runtime.`);
+  if (!fs.existsSync(target)) throw new Error(`Required application runtime is missing: ${target}. Run \`npm ci\` from the Z.ROUTER folder, then run the launcher again.`);
   return target;
 }
 
@@ -223,11 +185,77 @@ function appEnvironment(config, locations, overrides = {}) {
   };
 }
 
+function localUrl(host, port) {
+  const renderedHost = host === "::1" ? "[::1]" : host === "localhost" ? "localhost" : host;
+  return `http://${renderedHost}:${port}`;
+}
+
+function gatewayHealthUrl(host, port) {
+  return `${localUrl(host, port)}/api/v1/models`;
+}
+
+function sleep(milliseconds) {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+async function isGatewayReady(host, port) {
+  try {
+    const response = await fetch(gatewayHealthUrl(host, port), { signal: AbortSignal.timeout(2_000) });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function waitForGateway(host, port, timeout = GATEWAY_READY_TIMEOUT_MS) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    if (await isGatewayReady(host, port)) return true;
+    await sleep(500);
+  }
+  return false;
+}
+
+function openBrowser(url) {
+  if (process.env.ZROUTER_DISABLE_BROWSER === "true") {
+    console.log(`\nBrowser opening is disabled. Open this address manually: ${url}`);
+    return;
+  }
+  const command = process.platform === "win32"
+    ? { file: "cmd", args: ["/c", "start", "", url] }
+    : process.platform === "darwin"
+      ? { file: "open", args: [url] }
+      : { file: "xdg-open", args: [url] };
+  const child = spawn(command.file, command.args, { detached: true, stdio: "ignore", windowsHide: true, shell: false });
+  child.on("error", () => {
+    console.log(`\nOpen this address in a browser: ${url}`);
+  });
+  child.unref();
+}
+
+async function ensureStandaloneRuntime() {
+  const standaloneServer = path.join(PACKAGE_ROOT, ".next", "standalone", "server.js");
+  if (fs.existsSync(standaloneServer)) return standaloneServer;
+
+  const prismaCli = executable(path.join("node_modules", "prisma", "build", "index.js"));
+  const nextCli = executable(path.join("node_modules", "next", "dist", "bin", "next"));
+  const copyStandalone = executable(path.join("scripts", "copy-standalone.mjs"));
+
+  console.log("\nPreparing the Z.ROUTER production runtime. This can take a few minutes on the first launch...");
+  const generated = await runNode([prismaCli, "generate"]);
+  if (generated.code !== 0) throw new Error("Prisma client generation failed. Fix the reported error, then run the launcher again.");
+  const built = await runNode([nextCli, "build"]);
+  if (built.code !== 0) throw new Error("Production build failed. Fix the reported error, then run the launcher again.");
+  const copied = await runNode([copyStandalone]);
+  if (copied.code !== 0) throw new Error("Production runtime preparation failed while copying standalone files.");
+  return executable(path.join(".next", "standalone", "server.js"));
+}
+
 async function setup(flags) {
   ensureNodeVersion();
   const locations = pathsForCurrentUser();
   const force = flags.get("force") === true;
-  if (fs.existsSync(locations.configFile) && !force) throw new Error(`Configuration already exists at ${locations.configFile}. Use \`zrouter start\` or \`zrouter setup --force\`.`);
+  if (fs.existsSync(locations.configFile) && !force) throw new Error(`Configuration already exists at ${locations.configFile}. Run \`zrouter\` or \`zrouter start\`.`);
 
   const username = validateUsername(flagText(flags, "username", DEFAULT_ADMIN_USERNAME));
   const passwordEnv = flagText(flags, "password-env");
@@ -237,10 +265,10 @@ async function setup(flags) {
 
   const port = parsePort(flagText(flags, "port", String(DEFAULT_PORT)));
   const host = flagText(flags, "host", "127.0.0.1");
-  if (!["127.0.0.1", "localhost", "::1"].includes(host) && firstRunDefaultPassword) {
+  if (!LOOPBACK_HOSTS.has(host) && firstRunDefaultPassword) {
     throw new Error("The default admin password may only be used on loopback. Change it from Settings before enabling network access.");
   }
-  if (!["127.0.0.1", "localhost", "::1"].includes(host) && flags.get("allow-network") !== true) {
+  if (!LOOPBACK_HOSTS.has(host) && flags.get("allow-network") !== true) {
     throw new Error("Refusing a non-loopback host by default. Add --allow-network only after configuring production credentials and a firewall/reverse proxy.");
   }
   if (!await portIsAvailable(host, port)) throw new Error(`Port ${port} is already in use on ${host}. Choose another port with --port.`);
@@ -263,54 +291,175 @@ async function setup(flags) {
 
   const prismaCli = executable(path.join("node_modules", "prisma", "build", "index.js"));
   const environment = appEnvironment(config, locations);
-  console.log("\nPreparing local database and Prisma client...");
+  console.log("\nPreparing local database...");
   const generated = await runNode([prismaCli, "generate"], { env: environment });
   if (generated.code !== 0) throw new Error("Prisma client generation failed. Configuration was retained for troubleshooting.");
   const pushed = await runNode([prismaCli, "db", "push"], { env: environment });
   if (pushed.code !== 0) throw new Error("Database setup failed. Configuration was retained for troubleshooting.");
 
-  console.log("\nZ.ROUTER setup completed.");
+  console.log("\nZ.ROUTER local production setup completed.");
   console.log(`Config: ${locations.configFile}`);
   console.log(`Data:   ${locations.dataDir}`);
-  console.log(`Next:   zrouter start`);
   if (firstRunDefaultPassword) console.log("First login: admin / 123456. Change the password in Settings before enabling any network access.");
   if (process.platform === "win32") console.log("Protect your Windows user account; the local configuration and SQLite database contain sensitive credentials.");
 }
 
-async function start(flags) {
+async function startForeground(flags) {
   ensureNodeVersion();
   const { config, ...locations } = await readConfig();
   const port = parsePort(flagText(flags, "port", String(config.port)));
   const host = flagText(flags, "host", config.host);
-  if (!["127.0.0.1", "localhost", "::1"].includes(host) && config.firstRunDefaultPassword) {
+  if (!LOOPBACK_HOSTS.has(host) && config.firstRunDefaultPassword) {
     throw new Error("Network access is blocked while the default admin password is active. Change it from Settings first.");
   }
-  if (!["127.0.0.1", "localhost", "::1"].includes(host) && flags.get("allow-network") !== true) {
+  if (!LOOPBACK_HOSTS.has(host) && flags.get("allow-network") !== true) {
     throw new Error("Refusing a non-loopback host by default. Add --allow-network only after configuring production security controls.");
   }
   if (!await portIsAvailable(host, port)) throw new Error(`Port ${port} is already in use on ${host}. Stop the other process or select another port.`);
-  const standaloneServer = executable(path.join(".next", "standalone", "server.js"));
-  console.log(`Starting Z.ROUTER at http://${host === "::1" ? "[::1]" : host}:${port}`);
+  const standaloneServer = await ensureStandaloneRuntime();
+  console.log(`Starting Z.ROUTER production server at ${localUrl(host, port)}`);
   const result = await runNode([standaloneServer], { env: appEnvironment(config, locations, { host, port }) });
   if (result.signal) process.kill(process.pid, result.signal);
   else if (result.code !== 0) process.exitCode = result.code;
 }
 
+async function startManagedServer(runtime) {
+  const { config, ...locations } = runtime;
+  const { host, port } = config;
+  if (await isGatewayReady(host, port)) return { kind: "existing" };
+  if (!await portIsAvailable(host, port)) throw new Error(`Port ${port} is already in use, but Z.ROUTER did not answer its health check. Stop the conflicting process or choose a different port.`);
+
+  const standaloneServer = await ensureStandaloneRuntime();
+  await ensurePrivateDirectory(locations.dataDir);
+  const logHandle = fs.openSync(locations.logFile, "a");
+  const child = spawn(process.execPath, [standaloneServer], {
+    cwd: PACKAGE_ROOT,
+    env: appEnvironment(config, locations),
+    stdio: ["ignore", logHandle, logHandle],
+    windowsHide: false,
+    shell: false,
+  });
+  fs.closeSync(logHandle);
+  child.once("exit", () => {
+    if (launcherServer?.child === child) launcherServer = null;
+  });
+  child.once("error", () => {
+    if (launcherServer?.child === child) launcherServer = null;
+  });
+  launcherServer = { child, runtime };
+
+  if (!await waitForGateway(host, port)) {
+    await stopManagedServer();
+    throw new Error(`Z.ROUTER did not become ready. Review the log at ${locations.logFile}`);
+  }
+  return { kind: "started" };
+}
+
+async function stopManagedServer() {
+  if (!launcherServer?.child || launcherServer.child.exitCode !== null) return false;
+  const child = launcherServer.child;
+  await new Promise((resolve) => {
+    const timeout = setTimeout(resolve, 5_000);
+    child.once("exit", () => {
+      clearTimeout(timeout);
+      resolve();
+    });
+    child.kill();
+  });
+  launcherServer = null;
+  return true;
+}
+
+async function printStatus(runtime) {
+  const { config, logFile } = runtime;
+  const ready = await isGatewayReady(config.host, config.port);
+  const url = localUrl(config.host, config.port);
+  console.log(`\nWeb UI:  ${url}`);
+  console.log(`Status:  ${ready ? "running" : "stopped"}`);
+  console.log(`Runtime: production`);
+  console.log(`Log:     ${logFile}`);
+  console.log(`Network: ${LOOPBACK_HOSTS.has(config.host) ? "local only" : "network exposure enabled"}`);
+}
+
+function printMenuHeader(runtime) {
+  const { config } = runtime;
+  console.log("\n========================================");
+  console.log("          Z.ROUTER Launcher");
+  console.log("========================================");
+  console.log(`Production Web UI: ${localUrl(config.host, config.port)}`);
+  console.log("1. Web UI (open in browser)");
+  console.log("2. Server status");
+  console.log("3. Show log location");
+  console.log("4. Stop launcher-managed server");
+  console.log("5. Exit");
+}
+
+async function launchMenu() {
+  ensureNodeVersion();
+  let runtime;
+  try {
+    runtime = await readConfig();
+  } catch (error) {
+    if (!String(error.message).includes("has not been configured")) throw error;
+    console.log("\nFirst local launch detected. Z.ROUTER will create a loopback-only production configuration.");
+    await setup(new Map());
+    runtime = await readConfig();
+  }
+
+  while (true) {
+    printMenuHeader(runtime);
+    const choice = await ask("\nChoose an option [1-5]: ");
+    if (choice === "1") {
+      const result = await startManagedServer(runtime);
+      const url = localUrl(runtime.config.host, runtime.config.port);
+      console.log(result.kind === "started" ? `\nZ.ROUTER is ready at ${url}. Opening your browser...` : `\nZ.ROUTER is already running at ${url}. Opening your browser...`);
+      openBrowser(url);
+      continue;
+    }
+    if (choice === "2") {
+      await printStatus(runtime);
+      continue;
+    }
+    if (choice === "3") {
+      console.log(`\nZ.ROUTER log: ${runtime.logFile}`);
+      continue;
+    }
+    if (choice === "4") {
+      const stopped = await stopManagedServer();
+      console.log(stopped ? "\nZ.ROUTER server stopped." : "\nNo server started by this launcher is currently running.");
+      continue;
+    }
+    if (choice === "5" || choice.toLowerCase() === "exit") {
+      if (launcherServer) {
+        await stopManagedServer();
+        console.log("\nZ.ROUTER server stopped. Goodbye.");
+      } else {
+        console.log("\nGoodbye.");
+      }
+      return;
+    }
+    console.log("\nEnter a number from 1 to 5.");
+  }
+}
+
 function printHelp() {
   console.log(`
-Z.ROUTER CLI
+Z.ROUTER production launcher
 
 Usage:
+  zrouter                         Guided local production launcher
+  zrouter menu                    Open the guided launcher menu
   zrouter setup [--username admin] [--port 20128] [--host 127.0.0.1]
                 [--password-env VARIABLE] [--force]
   zrouter start [--port 20128] [--host 127.0.0.1] [--allow-network]
   zrouter --version
 
 Notes:
-  setup is explicit: npm install never creates credentials or starts Z.ROUTER.
-  setup uses admin / 123456 by default for first local login; change it in Settings.
-  start binds to loopback by default. Network exposure is blocked while the default password is active.
-  --password-env reads a strong custom password from an existing environment variable; do not pass a password as a command-line argument.
+  The guided launcher prepares a standalone production runtime when it is missing.
+  It does not use npm run dev.
+  First local setup uses admin / 123456 only on loopback; change it in Settings before enabling network access.
+  The menu can open the Web UI, show status and logs, and stop a server started by that launcher session.
+  Native system-tray/background mode is not included in this terminal launcher.
 `);
 }
 
@@ -321,11 +470,22 @@ async function main() {
     console.log(packageJson.version);
     return;
   }
-  const command = positionals[0] || "help";
+  const command = positionals[0] || "menu";
   if (command === "help" || flags.get("help") === true || flags.get("h") === true) return printHelp();
+  if (command === "menu") return launchMenu();
   if (command === "setup") return setup(flags);
-  if (command === "start") return start(flags);
+  if (command === "start") return startForeground(flags);
   throw new Error(`Unknown command: ${command}. Run \`zrouter help\`.`);
 }
+
+process.on("SIGINT", async () => {
+  await stopManagedServer();
+  process.exit(0);
+});
+
+process.on("SIGTERM", async () => {
+  await stopManagedServer();
+  process.exit(0);
+});
 
 main().catch((error) => fail(error.message));

@@ -43,6 +43,7 @@
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "launcher": "node bin/index.js",
     "build": "next build && node scripts/copy-standalone.mjs",
     "start": "node scripts/start-standalone.cjs",
     "lint": "eslint .",

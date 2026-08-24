@@ -7,9 +7,9 @@
 # The SQLite database file persists on the host at ./data/custom.db
 
 services:
-  9router-x:
+  zrouter:
     build: .
-    container_name: 9router-x
+    container_name: zrouter
     ports:
       # host_port : container_port; defaults to port 20128
       - "${PORT:-20128}:${PORT:-20128}"
