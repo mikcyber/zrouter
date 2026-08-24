@@ -9,8 +9,6 @@ Z.ROUTER menyediakan gateway API kompatibel OpenAI/Anthropic, dashboard NOC loka
 
 > **Status distribusi saat ini:** paket global **[`@mikcyber/zrouter@0.3.0`](https://www.npmjs.com/package/@mikcyber/zrouter)** tersedia untuk Windows dan Linux. Untuk instalasi pemula, gunakan `npm install -g @mikcyber/zrouter`, lalu jalankan `zrouter`.
 
-> **Untuk pemilik rilis:** workflow publikasi npm dan checklist Trusted Publisher tersedia di [`docs/npm-release-owner.md`](docs/npm-release-owner.md). Konfigurasikan Trusted Publisher sebelum rilis tag berikutnya agar provenance dapat dibuat dari GitHub Actions.
-
 > **Baru pertama kali?** Pilih **satu** metode instalasi di bawah, bukan semuanya. **Global npm install** adalah pilihan termudah untuk penggunaan lokal; launcher menyiapkan konfigurasi loopback-only dan menyediakan menu untuk membuka Web UI otomatis. **Source install** cocok bila Anda ingin mengubah source code. **Docker Compose** cocok untuk instance yang lebih terisolasi atau tetap menyala. Setelah aplikasi berjalan, buka `http://localhost:20128` dan lanjutkan ke [Login dan konfigurasi pertama](#login-dan-konfigurasi-pertama).
 
 ## Daftar isi
