@@ -4,7 +4,7 @@ Dokumen ini hanya untuk pemilik repository yang akan menerbitkan `@mikcyber/zrou
 
 ## Model rilis yang dipakai
 
-Rilis dipicu hanya ketika tag Git dengan bentuk `vX.Y.Z` atau `vX.Y.Z-beta.N` didorong ke repository resmi `mikcyber/zrouter`. Workflow `publish-npm.yml` menjalankan ulang instalasi terkunci, Prisma generate, test, ESLint, TypeScript, dan packaging sebelum dapat memanggil `npm publish` terhadap folder staging `dist/npm`.
+Rilis berikutnya dipicu hanya ketika tag Git dengan bentuk `vX.Y.Z` atau `vX.Y.Z-beta.N` didorong ke repository resmi `mikcyber/zrouter`. Workflow `publish-npm.yml` menjalankan ulang instalasi terkunci, Prisma generate, test, ESLint, TypeScript, dan packaging sebelum dapat memanggil `npm publish` terhadap folder staging `dist/npm`.
 
 > Workflow menggunakan GitHub-hosted runner, Node 24, serta OIDC Trusted Publishing. Ia tidak menerima atau menyimpan token npm jangka panjang di repository, log CI, atau chat.
 
@@ -17,11 +17,11 @@ Rilis dipicu hanya ketika tag Git dengan bentuk `vX.Y.Z` atau `vX.Y.Z-beta.N` di
 | GitHub repository settings | Buat environment `npm-production`, aktifkan required reviewer, lalu batasi deployment hanya pada tag rilis yang disetujui. | Environment: `npm-production` |
 | npm package settings | Setelah Trusted Publisher berhasil diuji, pilih kebijakan yang mewajibkan 2FA dan melarang publish dengan token tradisional bila tersedia. | Mengurangi risiko token jangka panjang |
 
-Jika UI npm belum menyediakan pengaturan Trusted Publisher sebelum paket pertama tersedia, jangan masukkan token npm ke repository atau secret CI. Selesaikan bootstrap paket pertama hanya dari sesi npm pemilik sendiri setelah rilis disetujui, lalu segera pasang Trusted Publisher untuk rilis berikutnya. Jangan pernah mengirim token, OTP, atau password npm melalui chat.
+Paket awal `@mikcyber/zrouter@0.3.0` telah dipublikasikan langsung dari sesi npm pemilik dengan 2FA. Karena provenance hanya didukung dari provider CI cloud, bootstrap lokal memakai override satu kali `--provenance=false`. Sebelum tag rilis berikutnya dibuat, pasang Trusted Publisher di package settings agar workflow GitHub-hosted dapat menerbitkan dengan provenance. Jangan pernah mengirim token, OTP, atau password npm melalui chat.
 
 ## Urutan rilis stabil yang aman
 
-1. Pastikan CI `main` hijau dan hasil `npm pack --dry-run` telah ditinjau.
+1. Pastikan CI `main` hijau, Trusted Publisher untuk `publish-npm.yml` aktif, dan hasil `npm pack --dry-run` telah ditinjau.
 2. Pemilik menyetujui versi final, misalnya `0.3.0`, perubahan dokumentasi pengguna, dan tag `v0.3.0`.
 3. Perbarui versi package dan lockfile dalam commit terpisah yang disetujui, lalu tunggu CI hijau lagi.
 4. Buat dan push tag yang **persis** sama dengan versi package. Workflow menolak tag yang tidak cocok.

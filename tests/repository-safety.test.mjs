@@ -78,3 +78,12 @@ test("npm publication is tag-bound, OIDC-based, and protected before registry re
   assert.match(ownerGuide, /npm-production/);
   assert.match(ownerGuide, /tersedia di registry npm/i);
 });
+
+test("README presents the verified global npm package as the beginner installation path", async () => {
+  const readme = await readProjectFile("README.md");
+
+  assert.match(readme, /@mikcyber\/zrouter@0\.3\.0/);
+  assert.match(readme, /npm install -g @mikcyber\/zrouter/);
+  assert.match(readme, /npm update -g @mikcyber\/zrouter/);
+  assert.doesNotMatch(readme, /Paket global `@mikcyber\/zrouter` belum dipublikasikan/);
+});

@@ -7,17 +7,18 @@
 
 Z.ROUTER menyediakan gateway API kompatibel OpenAI/Anthropic, dashboard NOC lokal, routing profile dan fallback, pencatatan request dan biaya, serta fondasi Vibe Coding yang membatasi operasi file pada workspace proyek yang dipilih.
 
-> **Status distribusi saat ini:** instalasi yang didukung adalah **source install** dan **Docker**. Paket global `@mikcyber/zrouter` belum dipublikasikan untuk penggunaan umum. Jangan jalankan `npm install -g @mikcyber/zrouter` sampai rilis resmi menyatakan paket tersebut tersedia.
+> **Status distribusi saat ini:** paket global **[`@mikcyber/zrouter@0.3.0`](https://www.npmjs.com/package/@mikcyber/zrouter)** tersedia untuk Windows dan Linux. Untuk instalasi pemula, gunakan `npm install -g @mikcyber/zrouter`, lalu jalankan `zrouter`.
 
-> **Untuk pemilik rilis:** workflow publikasi npm dan checklist Trusted Publisher tersedia di [`docs/npm-release-owner.md`](docs/npm-release-owner.md). Dokumen ini tidak mengubah status paket global yang belum dirilis.
+> **Untuk pemilik rilis:** workflow publikasi npm dan checklist Trusted Publisher tersedia di [`docs/npm-release-owner.md`](docs/npm-release-owner.md). Konfigurasikan Trusted Publisher sebelum rilis tag berikutnya agar provenance dapat dibuat dari GitHub Actions.
 
-> **Baru pertama kali?** Pilih **satu** metode instalasi di bawah, bukan semuanya. **Source install** memakai launcher production `npm run launcher`: launcher menyiapkan runtime, membuat database lokal, lalu menyediakan menu untuk membuka Web UI otomatis. **Docker Compose** cocok untuk instance yang lebih terisolasi atau tetap menyala. Setelah aplikasi berjalan, buka `http://localhost:20128` dan lanjutkan ke [Login dan konfigurasi pertama](#login-dan-konfigurasi-pertama).
+> **Baru pertama kali?** Pilih **satu** metode instalasi di bawah, bukan semuanya. **Global npm install** adalah pilihan termudah untuk penggunaan lokal; launcher menyiapkan konfigurasi loopback-only dan menyediakan menu untuk membuka Web UI otomatis. **Source install** cocok bila Anda ingin mengubah source code. **Docker Compose** cocok untuk instance yang lebih terisolasi atau tetap menyala. Setelah aplikasi berjalan, buka `http://localhost:20128` dan lanjutkan ke [Login dan konfigurasi pertama](#login-dan-konfigurasi-pertama).
 
 ## Daftar isi
 
 - [Yang Anda dapatkan](#yang-anda-dapatkan)
 - [Tampilan aplikasi](#tampilan-aplikasi)
 - [Pilih satu cara instalasi](#pilih-satu-cara-instalasi)
+- [Instalasi cepat global npm](#instalasi-cepat-global-npm)
 - [Instalasi Windows](#instalasi-windows)
 - [Instalasi Linux](#instalasi-linux)
 - [Instalasi Docker](#instalasi-docker)
@@ -62,11 +63,11 @@ Dashboard menyatukan ringkasan routing, cost intelligence, provider/model health
 
 | Jika tujuan Anda | Pilihan yang disarankan | Yang perlu dipasang terlebih dahulu | Lanjut ke |
 |---|---|---|---|
-| Mencoba di PC Windows atau ingin mengubah source code | **Source install Windows** | Node.js `20.9+`, npm, Git | [Instalasi Windows](#instalasi-windows) |
-| Mencoba atau mengembangkan langsung di komputer Linux | **Source install Linux** | Node.js `20.9+`, npm, Git | [Instalasi Linux](#instalasi-linux) |
+| Penggunaan lokal paling cepat di Windows/Linux | **Global npm install** | Node.js `20.9+`, npm | [Instalasi cepat global npm](#instalasi-cepat-global-npm) |
+| Ingin mengubah source code di Windows atau Linux | **Source install** | Node.js `20.9+`, npm, Git | [Instalasi Windows](#instalasi-windows) atau [Linux](#instalasi-linux) |
 | Menjalankan aplikasi dalam container atau pada server Linux | **Docker Compose** | Docker Desktop/Engine, Docker Compose, Git | [Instalasi Docker](#instalasi-docker) |
 
-Semua contoh memakai port default **20128**. Buka dashboard dari mesin yang menjalankan server melalui `http://localhost:20128`. Jangan menjalankan `npm install -g @mikcyber/zrouter`; jalur tersebut belum dirilis.
+Semua contoh memakai port default **20128**. Buka dashboard dari mesin yang menjalankan server melalui `http://localhost:20128`. Paket global resmi saat ini adalah `@mikcyber/zrouter@0.3.0`.
 
 ### Pemeriksaan awal sebelum instalasi
 
@@ -74,10 +75,30 @@ Jalankan hanya pemeriksaan yang sesuai dengan metode pilihan Anda. Bila perintah
 
 | Metode | Perintah pemeriksaan |
 |---|---|
+| Global npm install | `node --version`, `npm --version` |
 | Source install | `node --version`, `npm --version`, `git --version` |
 | Docker Compose | `docker --version`, `docker compose version`, `git --version` |
 
 Repository resmi: **https://github.com/mikcyber/zrouter**
+
+## Instalasi cepat global npm
+
+Metode ini adalah pilihan utama untuk pengguna Windows/Linux yang ingin memakai Z.ROUTER tanpa clone repository. Instal Node.js `20.9+`, lalu buka terminal biasa dan jalankan:
+
+```bash
+npm install -g @mikcyber/zrouter
+zrouter
+```
+
+Pada peluncuran pertama, launcher membuat konfigurasi dan database lokal pada folder data user, lalu menampilkan menu production. Pilih **`1. Web UI (open in browser)`**; browser akan terbuka ke `http://localhost:20128`. Launcher tidak menjalankan `npm run dev`.
+
+Untuk memperbarui instalasi global ke rilis terbaru, jalankan:
+
+```bash
+npm update -g @mikcyber/zrouter
+```
+
+Lalu jalankan kembali `zrouter`. Lihat [Login dan konfigurasi pertama](#login-dan-konfigurasi-pertama) untuk kredensial lokal awal dan kewajiban mengganti password sebelum membuka akses jaringan.
 
 ## Instalasi Windows
 
@@ -398,7 +419,7 @@ docker compose logs -f
 |---|---|
 | Source install Windows/Linux | Didukung melalui launcher terminal production; Web UI dapat dibuka otomatis dari menu. |
 | Docker Compose | Didukung; kredensial production diwajibkan melalui `.env`. |
-| Paket npm global | Belum dipublikasikan atau divalidasi untuk penggunaan umum. |
+| Paket npm global | Tersedia sebagai [`@mikcyber/zrouter@0.3.0`](https://www.npmjs.com/package/@mikcyber/zrouter); instal dengan `npm install -g @mikcyber/zrouter`, lalu jalankan `zrouter`. |
 | Action Console | Tersedia dengan catalog server dan approval-gate; bukan shell bebas. |
 | Worker WhatsApp/Telegram | Belum diaktifkan; UI/allowlist adalah fondasi administrasi. |
 | SSH workspace/VPS | Belum terintegrasi ke runtime produk. |
